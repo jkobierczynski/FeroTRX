@@ -33,10 +33,38 @@ pub enum Error {
     },
 }
 
-impl From<pcap_file::PcapError> for Error {
-    fn from(e: pcap_file::PcapError) -> Self {
+// Errors of the pcap-file crate: I/O errors stay I/O errors, the rest means
+// the capture is malformed.
+
+impl From<pcap_file::pcap::PcapReadError> for Error {
+    fn from(e: pcap_file::pcap::PcapReadError) -> Self {
         match e {
-            pcap_file::PcapError::IoError(io) => Error::Io(io),
+            pcap_file::pcap::PcapReadError::Io(io) => Error::Io(io),
+            other => Error::Malformed(other.to_string()),
+        }
+    }
+}
+
+impl From<pcap_file::pcap::PcapWriteError> for Error {
+    fn from(e: pcap_file::pcap::PcapWriteError) -> Self {
+        match e {
+            pcap_file::pcap::PcapWriteError::Io(io)
+            | pcap_file::pcap::PcapWriteError::FieldWriteFailed(_, io) => Error::Io(io),
+            other => Error::Malformed(other.to_string()),
+        }
+    }
+}
+
+impl From<pcap_file::pcap::PcapValidationError> for Error {
+    fn from(e: pcap_file::pcap::PcapValidationError) -> Self {
+        Error::Malformed(e.to_string())
+    }
+}
+
+impl From<pcap_file::pcapng::PcapNgReadError> for Error {
+    fn from(e: pcap_file::pcapng::PcapNgReadError) -> Self {
+        match e {
+            pcap_file::pcapng::PcapNgReadError::Io(io) => Error::Io(io),
             other => Error::Malformed(other.to_string()),
         }
     }

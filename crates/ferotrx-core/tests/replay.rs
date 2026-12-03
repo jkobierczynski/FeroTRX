@@ -23,10 +23,10 @@ fn pcap_bytes(packets: &[(Duration, Vec<u8>)]) -> Vec<u8> {
     };
     let mut w = PcapWriter::with_header(Vec::new(), header).unwrap();
     for (ts, data) in packets {
-        w.write_packet(&PcapPacket::new(*ts, data.len() as u32, data))
+        w.write_packet(&PcapPacket::new(*ts, data.len() as u32, data).unwrap())
             .unwrap();
     }
-    w.into_writer()
+    w.into_inner()
 }
 
 fn pcapng_bytes(packets: &[(Duration, Vec<u8>)]) -> Vec<u8> {
