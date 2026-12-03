@@ -3,9 +3,9 @@ use std::io::{BufReader, BufWriter, Cursor, Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use pcap_file::pcap::{PcapHeader, PcapPacket, PcapReader, PcapWriter};
+use pcap_file::pcap::{PcapHeader, PcapPacket, PcapReader, PcapTsResolution, PcapWriter};
 use pcap_file::pcapng::{Block, PcapNgReader};
-use pcap_file::{DataLink, Endianness, TsResolution};
+use pcap_file::{DataLink, Endianness};
 
 use crate::{Error, Result};
 
@@ -65,7 +65,7 @@ impl Capture {
         let mut packets = Vec::new();
         while let Some(pkt) = reader.next_packet() {
             let pkt = pkt?;
-            packets.push(Packet::new(pkt.timestamp, pkt.data.into_owned()));
+            packets.push(Packet::new(pkt.timestamp(), pkt.into_data().into_owned()));
         }
         Ok(Self { linktype, packets })
     }
@@ -88,10 +88,12 @@ impl Capture {
         };
 
         while let Some(block) = reader.next_block() {
-            match block?.into_owned() {
+            let (block, state) = block?;
+            match block {
                 Block::EnhancedPacket(epb) => {
-                    let lt = reader
-                        .packet_interface(&epb)
+                    let lt = usize::try_from(epb.interface_id)
+                        .ok()
+                        .and_then(|id| state.interfaces().get(id))
                         .map(|idb| u32::from(idb.linktype))
                         .ok_or_else(|| {
                             Error::Malformed(format!(
@@ -105,7 +107,7 @@ impl Capture {
                 }
                 Block::SimplePacket(spb) => {
                     // Simple packets carry no timestamp and belong to the first interface.
-                    let lt = reader
+                    let lt = state
                         .interfaces()
                         .first()
                         .map(|idb| u32::from(idb.linktype))
@@ -137,7 +139,7 @@ impl Capture {
         let header = PcapHeader {
             snaplen: 262_144,
             datalink: DataLink::from(self.linktype),
-            ts_resolution: TsResolution::NanoSecond,
+            ts_resolution: PcapTsResolution::NanoSecond,
             endianness: Endianness::Little,
             ..Default::default()
         };
@@ -145,7 +147,7 @@ impl Capture {
         for p in &self.packets {
             let len = u32::try_from(p.data.len())
                 .map_err(|_| Error::Malformed("packet longer than 4 GiB".into()))?;
-            w.write_packet(&PcapPacket::new(p.timestamp, len, &p.data))?;
+            w.write_packet(&PcapPacket::new(p.timestamp, len, &p.data[..])?)?;
         }
         Ok(())
     }
