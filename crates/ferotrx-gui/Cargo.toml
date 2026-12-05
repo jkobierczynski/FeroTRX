@@ -24,7 +24,7 @@ eframe = { version = "0.37", default-features = false, features = ["default_font
 egui_extras = "0.37"
 # Checks a font file before egui (which stops on a bad one) loads it.
 skrifa = "0.50"
-egui_plot = "0.38"
+egui_plot = "0.39"
 egui-file-dialog = { version = "0.16", default-features = false }
 ron = "0.12"
 # The user's folders: %APPDATA% and Documents on Windows (eframe uses it too).
