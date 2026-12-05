@@ -37,7 +37,7 @@ ring.workspace = true
 [target.'cfg(windows)'.dependencies]
 rfd = { version = "0.18", default-features = false }
 ferotrx-io.workspace = true
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_System_Console",
     "Win32_System_Threading",
