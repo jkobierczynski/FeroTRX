@@ -25,7 +25,7 @@ dependencies = []
 [project.optional-dependencies]
 test = ["pytest>=7"]
 # Pinned below the next minor so a new lint or format rule does not break CI.
-dev = ["pytest>=7", "mypy>=2.4,<2.5", "ruff>=0.17,<0.18"]
+dev = ["pytest>=7", "mypy>=2.4,<2.6", "ruff>=0.17,<0.18"]
 
 [project.urls]
 Homepage = "https://github.com/jkobierczynski/FeroTRX"
